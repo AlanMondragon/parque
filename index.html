@@ -67,9 +67,15 @@ p{margin:4px 0;line-height:1.5}
 #no{position:relative}
 .dots{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:30;pointer-events:none}
 .dots i{width:12px;height:12px;border-radius:50%;background:#fff8;border:2px solid #fff;transition:.4s}.dots i.a{background:#ff5f9e;transform:scale(1.4)}
+.music{position:fixed;right:12px;bottom:calc(28px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #ffb3cf;border-radius:20px;background:rgba(255,250,246,.92);box-shadow:0 3px 10px #7a2e5833}
+.music button{width:24px;height:24px;padding:0;border:0;background:none;color:#ff5f9e;font-size:16px;cursor:pointer}
+.music input{width:64px;height:16px;margin:0;accent-color:#ff5f9e;cursor:pointer}
+.music output{min-width:25px;text-align:right;font-size:11px;color:#7a2e58}
+.final-image{display:block;width:auto;max-width:min(100%,240px);max-height:28vh;object-fit:contain;margin:12px auto 0;border:4px solid #fff;border-radius:18px;box-shadow:0 6px 16px rgba(200,60,120,.25)}
 </style>
 </head>
 <body>
+<audio id="music" src="cancion.mp3" loop preload="auto" autoplay></audio>
 <div id="sk"></div><div class="sun" id="sun"></div>
 <div id="w"></div>
 <div class="ground"></div><div id="w2"></div><div class="path"></div>
@@ -96,7 +102,7 @@ p{margin:4px 0;line-height:1.5}
 
 <section class="scene" id="s4">
   <div class="card"><h2>El cerezo de los deseos</h2><p>Mi estrellita preciosa, sacude el árbol 5 veces.</p><div class="cnt" id="c4">0 / 5</div><button class="btn hide" id="n4" onclick="go(5)">Ir al atardecer →</button></div>
-  <div class="stage"><div class="tree" id="tree"><div class="tr"></div><div class="cn"></div><div class="sign" id="sign">Tú + Yo 💖</div></div></div>
+  <div class="stage"><div class="tree" id="tree"><div class="tr"></div><div class="cn"></div><div class="sign" id="sign">Agatita + Alancito 💖</div></div></div>
 </section>
 
 <section class="scene" id="s5">
@@ -105,11 +111,47 @@ p{margin:4px 0;line-height:1.5}
   <div class="stage" id="st5"><span class="it" style="left:32%;bottom:9vh;font-size:76px;cursor:default">🐰</span><span class="it" style="left:55%;bottom:9vh;font-size:76px;cursor:default">🐇</span><span class="it" style="left:46%;bottom:20vh;font-size:44px;cursor:default;animation:fy 2s infinite alternate">💕</span></div>
 </section>
 <div class="dots" id="dots"></div>
+<div class="music" aria-label="Control de música de fondo">
+  <button id="musicToggle" type="button" aria-label="Silenciar música" title="Silenciar música">🔊</button>
+  <input id="musicVolume" type="range" min="0" max="100" value="2" aria-label="Volumen de la música">
+  <output id="musicLevel" for="musicVolume">2%</output>
+</div>
 
 <script>
 const $=i=>document.getElementById(i),R=(a,b)=>a+Math.random()*(b-a);
 const el=(p,c,h,s)=>{const d=document.createElement('div');d.className=c;d.innerHTML=h||'';if(s)Object.assign(d.style,s);p.appendChild(d);return d};
 let cur=0;
+
+/* música de fondo */
+const music=$('music'),musicToggle=$('musicToggle'),musicVolume=$('musicVolume');
+music.volume=Number(musicVolume.value)/100;
+musicVolume.oninput=()=>{
+  music.volume=Number(musicVolume.value)/100;
+  $('musicLevel').textContent=musicVolume.value+'%';
+  if(music.volume>0)music.muted=false;
+  musicToggle.textContent=music.muted||music.volume===0?'🔇':'🔊';
+};
+musicToggle.onclick=()=>{
+  music.muted=!music.muted;
+  musicToggle.textContent=music.muted?'🔇':'🔊';
+  musicToggle.setAttribute('aria-label',music.muted?'Activar música':'Silenciar música');
+  musicToggle.title=music.muted?'Activar música':'Silenciar música';
+};
+const startMusic=()=>{
+  music.play().catch(error=>{
+    if(error.name!=='NotAllowedError'){
+      musicToggle.title='No se pudo reproducir cancion.mp3';
+      musicToggle.setAttribute('aria-label','No se pudo reproducir cancion.mp3');
+    }
+  });
+};
+startMusic();
+addEventListener('pointerdown',startMusic,{once:true});
+addEventListener('keydown',startMusic,{once:true});
+music.addEventListener('error',()=>{
+  musicToggle.title='No se pudo cargar cancion.mp3';
+  musicToggle.setAttribute('aria-label','No se pudo cargar cancion.mp3');
+});
 
 /* cielos */
 ['#ffe9f3,#fff6d9','#ffd3e6,#fff0b8','#ffd0e2,#bfe6ff','#ffd6e0,#ffefb5','#ffc2d4,#ffe0a8','#ff9eb8,#ffc58a 55%,#d4b0ff'].forEach((g,i)=>el($('sk'),'sky'+(i?'':' on'),'',{background:'linear-gradient(180deg,'+g+')'}));
@@ -178,7 +220,7 @@ const dodge=e=>{e.preventDefault();no.style.position='fixed';no.style.zIndex=80;
 ['mouseenter','touchstart','click'].forEach(ev=>no.addEventListener(ev,dodge,{passive:false}));
 function yes(){
   $('q').style.display='none';$('t5').textContent='¡Sííí! 💖';
-  $('lt').innerHTML='Gracias, Mi vida. Hoy y todos los días elijo caminar a tu lado.<br>Eres la luz de mi vida, mi corazoncito hermoso, mi estrellita preciosa.<br><br><span style="font-family:Pacifico,cursive;font-size:28px;color:#ff4f95">Te amo, para siempre.</span>';
+  $('lt').innerHTML='Gracias, Mi vida. Hoy y todos los días elijo caminar a tu lado.<br>Eres la luz de mi vida, mi corazoncito hermoso, mi estrellita preciosa.<br><br><span style="font-family:Pacifico,cursive;font-size:28px;color:#ff4f95">Te amare por siempre.</span><img class="final-image" src="imagen.jpg" alt="Ilustración de una persona ofreciendo flores">';
   rainHearts(90,['💖','💗','🌸','✨','🌹','💕']);setTimeout(()=>rainHearts(60,['💖','🌸','💕']),3500);
 }
 
